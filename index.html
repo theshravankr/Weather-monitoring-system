@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Monitor — Shravan Kr.</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        /* NAV */
+        nav {
+            background: #1e293b;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.4);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .nav-logo {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #38bdf8;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+        .nav-links { display: flex; gap: 4px; flex-wrap: wrap; }
+        .nav-links button {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 0.88em;
+            padding: 7px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .nav-links button:hover { background: #334155; color: #e2e8f0; }
+        .nav-links button.active { background: #38bdf8; color: #0f172a; font-weight: 700; }
+
+        /* PAGES */
+        .page { display: none; padding: 30px 16px; max-width: 1000px; margin: 0 auto; }
+        .page.active { display: block; }
+
+        /* ── HOME PAGE ── */
+        .home-header { text-align: center; margin-bottom: 32px; }
+        .home-header h1 { font-size: clamp(1.4em, 4vw, 2.2em); color: #38bdf8; margin-bottom: 8px; }
+        .home-header p { color: #94a3b8; font-size: clamp(0.85em, 2vw, 1em); }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .card {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 24px 16px;
+            text-align: center;
+            border: 1px solid #334155;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(56,189,248,0.15); }
+        .card .icon { font-size: 2em; margin-bottom: 8px; }
+        .card h3 { color: #94a3b8; font-size: 0.8em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+        .card .value { font-size: clamp(1.8em, 5vw, 2.8em); font-weight: 700; color: #f1f5f9; line-height: 1; }
+        .card .unit { font-size: 0.82em; color: #64748b; margin-top: 6px; }
+        .card .value.no-data { font-size: 1.2em; color: #475569; }
+
+        .temp-card .value { color: #fb923c; }
+        .hum-card .value  { color: #38bdf8; }
+        .rain-card .value { color: #818cf8; }
+        .light-card .value{ color: #facc15; }
+
+        .status-bar {
+            text-align: center;
+            padding: 12px;
+            background: #1e293b;
+            border-radius: 10px;
+            font-size: 0.88em;
+            color: #64748b;
+            border: 1px solid #334155;
+        }
+        .status-bar.ok { color: #4ade80; }
+        .status-bar.err { color: #f87171; }
+
+        /* live dot */
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #14532d;
+            color: #4ade80;
+            font-size: 0.78em;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+        .live-dot {
+            width: 8px; height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 1.2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.7); }
+        }
+
+        /* ── ABOUT PAGE ── */
+        .about-hero {
+            background: linear-gradient(135deg, #1e3a5f, #1e293b);
+            border-radius: 16px;
+            padding: clamp(20px, 5vw, 40px);
+            text-align: center;
+            margin-bottom: 24px;
+            border: 1px solid #334155;
+        }
+        .about-hero h2 { font-size: clamp(1.3em, 4vw, 1.8em); color: #38bdf8; margin-bottom: 10px; }
+        .about-hero p { color: #94a3b8; line-height: 1.7; max-width: 600px; margin: 0 auto; font-size: clamp(0.85em, 2vw, 1em); }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .feature-card {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #334155;
+        }
+        .feature-card .f-icon { font-size: 1.8em; margin-bottom: 8px; }
+        .feature-card h4 { color: #e2e8f0; margin-bottom: 6px; font-size: 0.95em; }
+        .feature-card p { color: #64748b; font-size: 0.84em; line-height: 1.5; }
+
+        .tech-stack {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #334155;
+        }
+        .tech-stack h3 { color: #38bdf8; margin-bottom: 16px; }
+        .tags { display: flex; flex-wrap: wrap; gap: 10px; }
+        .tag {
+            background: #0f172a;
+            border: 1px solid #38bdf8;
+            color: #38bdf8;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85em;
+        }
+
+        /* ── CONTACT PAGE ── */
+        .contact-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .contact-info, .contact-form {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: clamp(20px, 4vw, 32px);
+            border: 1px solid #334155;
+        }
+        .contact-info h2, .contact-form h2 { color: #38bdf8; margin-bottom: 20px; font-size: clamp(1.1em, 3vw, 1.4em); }
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 0;
+            border-bottom: 1px solid #334155;
+            color: #94a3b8;
+            font-size: 0.95em;
+        }
+        .contact-item:last-child { border-bottom: none; }
+        .contact-item .ci { font-size: 1.4em; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; color: #94a3b8; font-size: 0.85em; margin-bottom: 6px; }
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #e2e8f0;
+            font-size: 0.95em;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus { border-color: #38bdf8; }
+        .form-group textarea { resize: vertical; min-height: 100px; }
+        .btn-send {
+            width: 100%;
+            background: #38bdf8;
+            color: #0f172a;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-send:hover { background: #7dd3fc; }
+        .form-msg { text-align: center; margin-top: 10px; font-size: 0.88em; color: #4ade80; display: none; }
+
+        /* footer */
+        footer {
+            text-align: center;
+            padding: 16px;
+            color: #334155;
+            font-size: clamp(0.75em, 2vw, 0.82em);
+            border-top: 1px solid #1e293b;
+            margin-top: 30px;
+        }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 600px) {
+            nav { height: auto; padding: 10px 16px; }
+            .nav-logo { font-size: 1em; }
+            .nav-links button { font-size: 0.78em; padding: 6px 10px; }
+            .cards-grid { grid-template-columns: 1fr 1fr; }
+            .contact-wrapper { grid-template-columns: 1fr; }
+            .about-hero { padding: 20px 16px; }
+            .page { padding: 20px 12px; }
+        }
+
+        @media (max-width: 380px) {
+            .cards-grid { grid-template-columns: 1fr; }
+            .nav-links button { font-size: 0.72em; padding: 5px 8px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+    <div class="nav-logo">🌦️ WeatherWatch</div>
+    <div class="nav-links">
+        <button class="active" onclick="showPage('home')">🏠 Home</button>
+        <button onclick="showPage('about')">📖 About</button>
+        <!-- <button onclick="showPage('contact')">📬 Contact</button> -->
+    </div>
+</nav>
+
+<!-- ══ HOME PAGE ══ -->
+<div class="page active" id="page-home">
+    <div class="home-header">
+        <div class="live-badge"><div class="live-dot"></div> LIVE</div>
+        <h1>Weather Monitoring Dashboard</h1>
+        <p>Real-time weather data powered by ThingSpeak IoT — By Shravan Kr.</p>
+    </div>
+
+    <div class="cards-grid">
+        <div class="card temp-card">
+            <div class="icon">🌡️</div>
+            <h3>Temperature</h3>
+            <div class="value" id="field1">--</div>
+            <div class="unit">°C</div>
+        </div>
+        <div class="card hum-card">
+            <div class="icon">💧</div>
+            <h3>Humidity</h3>
+            <div class="value" id="field2">--</div>
+            <div class="unit">%</div>
+        </div>
+        <div class="card rain-card">
+            <div class="icon">🌧️</div>
+            <h3>Rain</h3>
+            <div class="value" id="field3">--</div>
+            <div class="unit">mm</div>
+        </div>
+        <div class="card light-card">
+            <div class="icon">☀️</div>
+            <h3>Light</h3>
+            <div class="value" id="field5">--</div>
+            <div class="unit">lux</div>
+        </div>
+    </div>
+
+    <div class="status-bar" id="status">Connecting to ThingSpeak...</div>
+</div>
+
+<!-- ══ ABOUT PAGE ══ -->
+<div class="page" id="page-about">
+    <div class="about-hero">
+        <h2>🌦️ About This Project</h2>
+        <p>Weather Monitoring Project is an IoT-based real-time weather station built by Shravan Kr. It collects live environmental data using sensors and transmits it to ThingSpeak cloud platform, which is then displayed here in a clean dashboard.</p>
+    </div>
+
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="f-icon">📡</div>
+            <h4>Real-Time Data</h4>
+            <p>Data is fetched from ThingSpeak every 3 seconds and displayed live on the dashboard.</p>
+        </div>
+        <div class="feature-card">
+            <div class="f-icon">🌡️</div>
+            <h4>Temperature Sensing</h4>
+            <p>Measures ambient temperature in °C using a DHT11/DHT22 sensor connected to Arduino.</p>
+        </div>
+        <div class="feature-card">
+            <div class="f-icon">💧</div>
+            <h4>Humidity Sensing</h4>
+            <p>Monitors relative humidity percentage in the surrounding environment.</p>
+        </div>
+        <div class="feature-card">
+            <div class="f-icon">🌧️</div>
+            <h4>Rain Detection</h4>
+            <p>Detects rainfall using a rain sensor module and reports intensity in mm.</p>
+        </div>
+        <div class="feature-card">
+            <div class="f-icon">☀️</div>
+            <h4>Light Intensity</h4>
+            <p>Measures ambient light levels in lux using an LDR or BH1750 sensor.</p>
+        </div>
+        <div class="feature-card">
+            <div class="f-icon">☁️</div>
+            <h4>Cloud Storage</h4>
+            <p>All sensor data is stored on ThingSpeak IoT cloud platform for history and analysis.</p>
+        </div>
+    </div>
+
+    <div class="tech-stack">
+        <h3>🛠️ Tech Stack</h3>
+        <div class="tags">
+            <span class="tag">Arduino</span>
+            <span class="tag">DHT11 / DHT22</span>
+            <span class="tag">Rain Sensor</span>
+            <span class="tag">LDR Sensor</span>
+            <span class="tag">ThingSpeak API</span>
+            <span class="tag">HTML5</span>
+            <span class="tag">CSS3</span>
+            <span class="tag">JavaScript</span>
+            <span class="tag">IoT</span>
+            <span class="tag">ESP8266 / WiFi</span>
+        </div>
+    </div>
+</div>
+
+<!-- ══ CONTACT PAGE ══ -->
+<div class="page" id="page-contact">
+    <div class="contact-wrapper">
+        <div class="contact-info">
+            <h2>📬 Get In Touch</h2>
+            <div class="contact-item">
+                <span class="ci">👤</span>
+                <span>Shravan Kr.</span>
+            </div>
+            <div class="contact-item">
+                <span class="ci">🎓</span>
+                <span>IoT & Embedded Systems Developer</span>
+            </div>
+            <div class="contact-item">
+                <span class="ci">📧</span>
+                <span>shravan@example.com</span>
+            </div>
+            <div class="contact-item">
+                <span class="ci">🌐</span>
+                <span>ThingSpeak Channel: 3323019</span>
+            </div>
+            <div class="contact-item">
+                <span class="ci">📍</span>
+                <span>India</span>
+            </div>
+        </div>
+
+        <div class="contact-form">
+            <h2>✉️ Send a Message</h2>
+            <div class="form-group">
+                <label>Your Name</label>
+                <input type="text" id="c-name" placeholder="Enter your name">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="c-email" placeholder="Enter your email">
+            </div>
+            <div class="form-group">
+                <label>Message</label>
+                <textarea id="c-msg" placeholder="Write your message..."></textarea>
+            </div>
+            <button class="btn-send" onclick="sendMessage()">🚀 Send Message</button>
+            <p class="form-msg" id="form-msg">✅ Message sent successfully!</p>
+        </div>
+    </div>
+</div>
+
+<footer>© 2026 Weather Monitoring Project — Shravan Kr. | Powered by ThingSpeak IoT</footer>
+
+<script>
+    // ── PAGE NAVIGATION ──
+    function showPage(name) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-links button').forEach(b => b.classList.remove('active'));
+        document.getElementById('page-' + name).classList.add('active');
+        document.querySelector(`.nav-links button[onclick="showPage('${name}')"]`).classList.add('active');
+    }
+
+    // ── THINGSPEAK FETCH ──
+    const channelID = "3323019";
+    const apiKey = "4M189V5K5LX78ITB";
+    const url = `https://api.thingspeak.com/channels/${channelID}/feeds.json?api_key=${apiKey}&results=1`;
+
+    async function fetchData() {
+        try {
+            const response = await fetch(url, { mode: 'cors' });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            const feed = data.feeds && data.feeds.length > 0 ? data.feeds[data.feeds.length - 1] : {};
+
+            const set = (id, val) => {
+                const el = document.getElementById(id);
+                if (val !== null && val !== undefined && val !== '') {
+                    el.innerText = val;
+                    el.className = 'value';
+                } else {
+                    el.innerText = 'N/A';
+                    el.className = 'value no-data';
+                }
+            };
+
+            set('field1', feed.field1);
+            set('field2', feed.field2);
+            set('field3', feed.field3);
+            set('field5', feed.field5);
+
+            const time = new Date().toLocaleTimeString();
+            const st = document.getElementById('status');
+            st.textContent = `✅ Last updated: ${time}`;
+            st.className = 'status-bar ok';
+
+        } catch (error) {
+            const st = document.getElementById('status');
+            st.textContent = `❌ Error: ${error.message}`;
+            st.className = 'status-bar err';
+        }
+    }
+
+    fetchData();
+    setInterval(fetchData, 3000);
+
+    // ── CONTACT FORM ──
+    function sendMessage() {
+        const name = document.getElementById('c-name').value.trim();
+        const email = document.getElementById('c-email').value.trim();
+        const msg = document.getElementById('c-msg').value.trim();
+        if (!name || !email || !msg) { alert('Please fill all fields.'); return; }
+        document.getElementById('form-msg').style.display = 'block';
+        document.getElementById('c-name').value = '';
+        document.getElementById('c-email').value = '';
+        document.getElementById('c-msg').value = '';
+        setTimeout(() => document.getElementById('form-msg').style.display = 'none', 3000);
+    }
+</script>
+
+</body>
+</html>
